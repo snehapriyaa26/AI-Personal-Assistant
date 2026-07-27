@@ -1,0 +1,350 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:"Segoe UI",sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:#fff;
+}
+
+.container{
+    display:flex;
+    min-height:100vh;
+}
+
+.sidebar{
+    width:280px;
+    min-width:280px;
+    background:#111827;
+    padding:20px;
+    border-right:1px solid #334155;
+}
+
+.logo{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:28px;
+    font-weight:bold;
+    margin-bottom:30px;
+}
+
+.logo span{
+    font-size:22px;
+}
+
+.new-chat{
+    width:100%;
+    background:#2563eb;
+    color:#fff;
+    border:none;
+    padding:14px;
+    border-radius:12px;
+    cursor:pointer;
+    font-size:16px;
+    margin-bottom:30px;
+    transition:.3s;
+}
+
+.new-chat:hover{
+    background:#1d4ed8;
+}
+
+.sidebar nav{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.sidebar nav a{
+    text-decoration:none;
+    color:#d1d5db;
+    padding:14px;
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    transition:.3s;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active{
+    background:#2563eb;
+    color:#fff;
+}
+
+.main{
+    flex:1;
+    padding:40px;
+}
+
+header{
+    margin-bottom:30px;
+}
+
+header h1{
+    font-size:40px;
+    margin-bottom:10px;
+}
+
+header p{
+    color:#94a3b8;
+    font-size:18px;
+}
+
+.weather-card{
+    background:#1e293b;
+    border-radius:20px;
+    padding:35px;
+    border:1px solid #334155;
+}
+
+.search-box{
+    display:flex;
+    gap:15px;
+    margin-bottom:30px;
+}
+
+#city{
+    flex:1;
+    padding:15px;
+    border:none;
+    border-radius:12px;
+    background:#0f172a;
+    color:white;
+    font-size:16px;
+}
+
+#search-btn{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:15px 30px;
+    border-radius:12px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+#search-btn:hover{
+    background:#1d4ed8;
+}
+
+.loading{
+    text-align:center;
+    padding:30px;
+}
+
+.hidden{
+    display:none;
+}
+
+.spinner{
+    width:60px;
+    height:60px;
+    border:6px solid #334155;
+    border-top:6px solid #38bdf8;
+    border-radius:50%;
+    margin:auto;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+    to{
+        transform:rotate(360deg);
+    }
+}
+
+.weather-info{
+
+    text-align:center;
+
+}
+
+.weather-icon{
+
+    font-size:70px;
+
+    color:#fbbf24;
+
+    margin-bottom:20px;
+
+}
+
+#city-name{
+
+    font-size:36px;
+
+    margin-bottom:8px;
+
+}
+
+#country{
+
+    color:#94a3b8;
+
+    margin-bottom:30px;
+
+    font-weight:normal;
+
+}
+
+.weather-details{
+
+    display:grid;
+
+    grid-template-columns:repeat(2,1fr);
+
+    gap:20px;
+
+}
+
+.detail-card{
+
+    background:#0f172a;
+
+    border:1px solid #334155;
+
+    border-radius:16px;
+
+    padding:25px;
+
+    transition:.3s;
+
+}
+
+.detail-card:hover{
+
+    transform:translateY(-5px);
+
+    box-shadow:0 10px 25px rgba(0,0,0,.25);
+
+}
+
+.detail-card i{
+
+    font-size:35px;
+
+    color:#38bdf8;
+
+    margin-bottom:15px;
+
+}
+
+.detail-card h4{
+
+    margin-bottom:10px;
+
+}
+
+.detail-card p{
+
+    font-size:22px;
+
+    font-weight:bold;
+
+    color:#ffffff;
+
+}
+
+::-webkit-scrollbar{
+
+    width:8px;
+
+}
+
+::-webkit-scrollbar-track{
+
+    background:#0f172a;
+
+}
+
+::-webkit-scrollbar-thumb{
+
+    background:#475569;
+
+    border-radius:10px;
+
+}
+
+::-webkit-scrollbar-thumb:hover{
+
+    background:#64748b;
+
+}
+
+@media(max-width:900px){
+
+    .container{
+
+        flex-direction:column;
+
+    }
+
+    .sidebar{
+
+        width:100%;
+
+        min-width:100%;
+
+    }
+
+    .sidebar nav{
+
+        flex-direction:row;
+
+        flex-wrap:wrap;
+
+        justify-content:center;
+
+    }
+
+    .main{
+
+        padding:20px;
+
+    }
+
+    .search-box{
+
+        flex-direction:column;
+
+    }
+
+    #search-btn{
+
+        width:100%;
+
+    }
+
+}
+
+@media(max-width:600px){
+
+    .weather-details{
+
+        grid-template-columns:1fr;
+
+    }
+
+    header h1{
+
+        font-size:28px;
+
+    }
+
+    #city-name{
+
+        font-size:28px;
+
+    }
+
+    .weather-icon{
+
+        font-size:55px;
+
+    }
+
+}

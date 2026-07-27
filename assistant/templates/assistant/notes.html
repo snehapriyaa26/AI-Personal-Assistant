@@ -1,0 +1,198 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Notes | AI Personal Assistant</title>
+
+    <link rel="stylesheet" href="{% static 'css/notes.css' %}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            🤖
+
+            <span>AI Assistant</span>
+
+        </div>
+
+        <button class="new-chat" onclick="window.location.href='/chat/'">
+
+            <i class="fa-solid fa-comments"></i>
+
+            New Chat
+
+        </button>
+
+        <nav>
+
+            <a href="/">
+
+                <i class="fa-solid fa-house"></i>
+
+                Home
+
+            </a>
+
+            <a href="/chat/">
+
+                <i class="fa-solid fa-comments"></i>
+
+                AI Chat
+
+            </a>
+
+            <a href="/voice/">
+                  <i class="fa-solid fa-microphone"></i>
+                  Voice Assistant
+            </a>
+            <a href="/weather/">
+
+                <i class="fa-solid fa-cloud-sun"></i>
+
+                Weather
+
+            </a>
+
+            <a href="/pdf/">
+
+                <i class="fa-solid fa-file-pdf"></i>
+
+                PDF Summarizer
+
+            </a>
+
+            <a class="active" href="/notes/">
+
+                <i class="fa-solid fa-note-sticky"></i>
+
+                Notes
+
+            </a>
+
+            <a href="#">
+
+                <i class="fa-solid fa-gear"></i>
+
+                Settings
+
+            </a>
+
+            <a href="/history/">
+                  <i class="fa-solid fa-clock-rotate-left"></i>
+                   History
+            </a>
+
+        </nav>
+        
+
+    </aside>
+
+    <main class="main">
+
+        <header>
+
+            <h1>📝 My Notes</h1>
+
+            <p>Create, search and manage your notes.</p>
+
+        </header>
+
+        <div class="top-bar">
+
+            <input
+                type="text"
+                id="search"
+                placeholder="Search notes...">
+
+            <button id="add-note">
+
+                <i class="fa-solid fa-plus"></i>
+
+                Add Note
+
+            </button>
+
+        </div>
+
+        <div class="editor">
+
+            <input
+                type="text"
+                id="title"
+                placeholder="Note Title">
+
+            <textarea
+                id="content"
+                placeholder="Write your note here..."></textarea>
+
+            <button id="save-note">
+
+                <i class="fa-solid fa-floppy-disk"></i>
+
+                Save Note
+
+            </button>
+
+        </div>
+
+        <div id="notes-list" class="notes-list">
+
+                    </div>
+
+        <template id="note-template">
+
+            <div class="note-card">
+
+                <h3 class="note-title"></h3>
+
+                <p class="note-content"></p>
+
+                <div class="actions">
+
+                    <button class="edit-btn">
+
+                        <i class="fa-solid fa-pen"></i>
+
+                        Edit
+
+                    </button>
+
+                    <button class="delete-btn">
+
+                        <i class="fa-solid fa-trash"></i>
+
+                        Delete
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </template>
+
+    </main>
+
+</div>
+
+<script src="{% static 'js/notes.js' %}"></script>
+
+</body>
+
+</html>

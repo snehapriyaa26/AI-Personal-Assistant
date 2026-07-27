@@ -1,0 +1,217 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Personal Assistant</title>
+
+    <link rel="stylesheet" href="{% static 'css/chat.css' %}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            🤖
+            <span>AI Assistant</span>
+        </div>
+
+        <button class="new-chat" id="new-chat-btn">
+            <i class="fa-solid fa-plus"></i>
+            New Chat
+        </button>
+
+        <nav>
+
+    <a href="/">
+        <i class="fa-solid fa-house"></i>
+        Home
+    </a>
+
+    <a href="/voice/">
+        <i class="fa-solid fa-microphone"></i>
+         Voice Assistant
+    </a>
+
+    <a href="/weather/">
+    <i class="fa-solid fa-cloud-sun"></i>
+    Weather
+</a>
+
+    <a href="/pdf/">
+        <i class="fa-solid fa-file-pdf"></i>
+        PDF Summarizer
+    </a>
+
+    <a href="/notes/">
+        <i class="fa-solid fa-note-sticky"></i>
+        Notes
+    </a>
+
+    <a href="{% url 'settings' %}">
+        <i class="fa-solid fa-gear"></i>
+        Settings
+    </a>
+
+    <a href="/history/">
+    <i class="fa-solid fa-clock-rotate-left"></i>
+    History
+</a>
+</nav>
+
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+
+        <header class="topbar">
+
+            <div>
+
+                <h2>AI Personal Assistant</h2>
+
+                <small>Powered by Groq AI</small>
+
+            </div>
+
+            <div class="profile">
+                SJ
+            </div>
+
+        </header>
+
+        <!-- Chat -->
+
+        <div class="chat-box" id="chat-box">
+
+            <div class="welcome" id="welcome-screen">
+
+                <div class="welcome-logo">
+                    🤖
+                </div>
+
+                <h1>Welcome!</h1>
+
+                <p>
+                    I'm your AI Personal Assistant powered by Groq AI.
+                    <br>
+                    Ask me anything.
+                </p>
+
+                <div class="suggestions">
+
+                    <div class="card" data-prompt="Help me write Python code.">
+                        💻
+                        <span>Code Help</span>
+                    </div>
+
+                    <div class="card" data-prompt="Summarize a PDF for me.">
+                        📄
+                        <span>Summarize PDF</span>
+                    </div>
+
+                    <div class="card" data-prompt="What's the weather today?">
+                        🌤️
+                        <span>Weather</span>
+                    </div>
+
+                    <div class="card" data-prompt="How do I use the voice assistant?">
+                        🎤
+                        <span>Voice Assistant</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="input-area">
+
+            <input
+                type="text"
+                id="user-input"
+                placeholder="Type your message..."
+                autocomplete="off">
+
+            <button id="voice-btn" title="Voice Assistant">
+
+                <i class="fa-solid fa-microphone"></i>
+
+            </button>
+
+            <button id="send-btn">
+
+                <i class="fa-solid fa-paper-plane"></i>
+
+            </button>
+
+        </div>
+
+    </main>
+
+</div>
+
+<template id="welcome-template">
+
+    <div class="welcome" id="welcome-screen">
+
+        <div class="welcome-logo">
+            🤖
+        </div>
+
+        <h1>Welcome!</h1>
+
+        <p>
+            I'm your AI Personal Assistant powered by Groq AI.
+            <br>
+            Ask me anything.
+        </p>
+
+        <div class="suggestions">
+
+            <div class="card" data-prompt="Help me write Python code.">
+                💻
+                <span>Code Help</span>
+            </div>
+
+            <div class="card" data-prompt="Summarize a PDF for me.">
+                📄
+                <span>Summarize PDF</span>
+            </div>
+
+            <div class="card" data-prompt="What's the weather today?">
+                🌤️
+                <span>Weather</span>
+            </div>
+
+            <div class="card" data-prompt="How do I use the voice assistant?">
+                🎤
+                <span>Voice Assistant</span>
+            </div>
+
+        </div>
+
+    </div>
+
+</template>
+
+<script src="{% static 'js/chat.js' %}"></script>
+
+</body>
+
+</html>

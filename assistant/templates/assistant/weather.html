@@ -1,0 +1,241 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Weather | AI Personal Assistant</title>
+
+    <link rel="stylesheet"
+          href="{% static 'css/weather.css' %}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            🤖
+
+            <span>AI Assistant</span>
+
+        </div>
+
+        <button class="new-chat"
+                onclick="window.location.href='/chat/'">
+
+            <i class="fa-solid fa-comments"></i>
+
+            New Chat
+
+        </button>
+
+        <nav>
+
+            <a href="/">
+
+                <i class="fa-solid fa-house"></i>
+
+                Home
+
+            </a>
+
+            <a href="/chat/">
+
+                <i class="fa-solid fa-comments"></i>
+
+                AI Chat
+
+            </a>
+
+           <a href="/voice/">
+                <i class="fa-solid fa-microphone"></i>
+                 Voice Assistant
+           </a>
+
+            <a class="active"
+               href="/weather/">
+
+                <i class="fa-solid fa-cloud-sun"></i>
+
+                Weather
+
+            </a>
+
+            <a href="/pdf/">
+
+                <i class="fa-solid fa-file-pdf"></i>
+
+                PDF Summarizer
+
+            </a>
+
+            <a href="/notes/">
+                 <i class="fa-solid fa-note-sticky"></i>
+                  Notes
+            </a>
+
+            <a href="#">
+
+                <i class="fa-solid fa-gear"></i>
+
+                Settings
+
+            </a>
+             
+            <a href="/history/">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                History
+            </a>
+
+        </nav>
+
+    </aside>
+
+    <!-- Main Content -->
+
+    <main class="main">
+
+        <header>
+
+            <h1>
+
+                🌤 Weather Forecast
+
+            </h1>
+
+            <p>
+
+                Search any city to get live weather information.
+
+            </p>
+
+        </header>
+
+        <div class="weather-card">
+
+            <div class="search-box">
+
+                <input
+                    type="text"
+                    id="city"
+                    placeholder="Enter city name">
+
+                <button id="search-btn">
+
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    Get Weather
+
+                </button>
+
+            </div>
+
+            <div id="loading"
+                 class="loading hidden">
+
+                <div class="spinner"></div>
+
+                <p>
+
+                    Fetching weather...
+
+                </p>
+
+            </div>
+
+            <div id="weather-result"
+                 class="hidden">
+                                 <div class="weather-info">
+
+                    <div class="weather-icon">
+
+                        <i class="fa-solid fa-cloud-sun"></i>
+
+                    </div>
+
+                    <h2 id="city-name">
+
+                        City
+
+                    </h2>
+
+                    <h3 id="country">
+
+                        Country
+
+                    </h3>
+
+                    <div class="weather-details">
+
+                        <div class="detail-card">
+
+                            <i class="fa-solid fa-temperature-high"></i>
+
+                            <h4>Temperature</h4>
+
+                            <p id="temperature">-- °C</p>
+
+                        </div>
+
+                        <div class="detail-card">
+
+                            <i class="fa-solid fa-cloud"></i>
+
+                            <h4>Condition</h4>
+
+                            <p id="condition">--</p>
+
+                        </div>
+
+                        <div class="detail-card">
+
+                            <i class="fa-solid fa-droplet"></i>
+
+                            <h4>Humidity</h4>
+
+                            <p id="humidity">-- %</p>
+
+                        </div>
+
+                        <div class="detail-card">
+
+                            <i class="fa-solid fa-wind"></i>
+
+                            <h4>Wind Speed</h4>
+
+                            <p id="wind">-- km/h</p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script src="{% static 'js/weather.js' %}"></script>
+
+</body>
+
+</html>
