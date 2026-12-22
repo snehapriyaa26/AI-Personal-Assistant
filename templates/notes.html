@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Notes Manager — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}Notes Manager{% endblock %}
+
+{% block content %}
+<div id="notesApp" data-list-url="{% url 'notes:api_list' %}">
+  <!-- Header & Toolbar -->
+  <section class="glass-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+      <div>
+        <h1 class="h5 fw-bold mb-1">Personal Notes</h1>
+        <p class="text-muted-custom small mb-0">
+          Private, searchable notes saved securely to your account · <span id="notesTotalCount">{{ notes.count }} note{{ notes.count|pluralize }}</span>
+        </p>
+      </div>
+      <button type="button" class="btn btn-gradient" id="newNoteBtn">
+        <i class="bi bi-plus-lg"></i>
+        <span>New Note</span>
+      </button>
+    </div>
+
+    <div class="row g-2">
+      <div class="col-md-8">
+        <div class="input-group">
+          <span class="input-group-text glass-input border-end-0"><i class="bi bi-search text-subtle"></i></span>
+          <input type="search" id="noteSearchInput" class="form-control glass-input border-start-0" placeholder="Search notes by title or content...">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <select id="noteCategoryFilter" class="form-select glass-input" aria-label="Filter by category">
+          <option value="all">All Categories</option>
+          {% for value, label in categories %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Notes Grid -->
+  <section class="row g-3" id="notesGrid"></section>
+</div>
+
+<!-- Native Note Editor Dialog -->
+<dialog id="noteEditorDialog" class="glass-dialog" closedby="any" aria-labelledby="noteEditorTitle">
+  <div class="dialog-inner">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h1 id="noteEditorTitle" class="h5 fw-bold mb-0">New Note</h1>
+      <form method="dialog" class="m-0">
+        <button class="btn btn-glass btn-icon btn-sm" aria-label="Close dialog"><i class="bi bi-x-lg"></i></button>
+      </form>
+    </div>
+
+    <div class="alert alert-danger py-2 small d-none" id="noteEditorError" role="alert"></div>
+
+    <form id="noteEditorForm">
+      <input type="hidden" id="noteIdInput">
+      <div class="mb-3">
+        <label for="noteTitleInput" class="form-label fw-semibold small">Title *</label>
+        <input type="text" id="noteTitleInput" class="form-control glass-input" maxlength="200" placeholder="Give your note a clear title..." required autofocus>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-sm-7">
+          <label for="noteCategoryInput" class="form-label fw-semibold small">Category</label>
+          <select id="noteCategoryInput" class="form-select glass-input">
+            {% for value, label in categories %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-5 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="notePinInput">
+            <label class="form-check-label small" for="notePinInput">Pin note to top</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label for="noteContentInput" class="form-label fw-semibold small">Content *</label>
+        <textarea id="noteContentInput" class="form-control glass-input" rows="6" placeholder="Write your thoughts, reminders, or summary..." required></textarea>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-glass" onclick="document.getElementById('noteEditorDialog').close()">Cancel</button>
+        <button type="submit" class="btn btn-gradient">
+          <i class="bi bi-save2"></i>
+          <span>Save Note</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Native Delete Note Confirmation Dialog -->
+<dialog id="deleteNoteDialog" class="glass-dialog" closedby="any" aria-labelledby="deleteNoteDialogTitle">
+  <div class="dialog-inner">
+    <h1 id="deleteNoteDialogTitle" class="h5 fw-bold mb-2">Delete note?</h1>
+    <p class="text-muted-custom small mb-4">
+      Are you sure you want to delete <strong id="deleteNoteTitle">this note</strong>? This cannot be undone.
+    </p>
+    <form method="dialog" class="d-flex justify-content-end gap-2">
+      <button value="cancel" class="btn btn-glass" autofocus>Cancel</button>
+      <button value="delete" class="btn btn-danger rounded-3 px-3">Delete</button>
+    </form>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/notes.js' %}"></script>
+{% endblock %}

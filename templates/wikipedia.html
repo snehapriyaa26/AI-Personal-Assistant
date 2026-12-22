@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Wikipedia Search — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}Wikipedia Search{% endblock %}
+
+{% block content %}
+<div id="wikiApp" data-url="{% url 'assistant:api_wikipedia' %}">
+  <section class="glass-card p-4 mb-4">
+    <h1 class="h5 fw-bold mb-1">Explore Wikipedia</h1>
+    <p class="text-muted-custom small mb-3">Search any topic for a clean summary, key context, related articles, and a link to the original page.</p>
+
+    <form id="wikiForm" class="row g-2 align-items-center mb-3">
+      <div class="col-md-9">
+        <input
+          type="search"
+          id="wikiQueryInput"
+          class="form-control glass-input"
+          placeholder="Search any topic (e.g., Artificial intelligence, Quantum computing, Python)..."
+          required
+        >
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-gradient w-100" id="wikiSearchBtn" style="height:46px;">
+          <i class="bi bi-search"></i>
+          <span>Search</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2">
+      <span class="small text-subtle align-self-center me-1">Trending:</span>
+      <button type="button" class="prompt-chip" data-wiki-topic="Artificial intelligence">Artificial intelligence</button>
+      <button type="button" class="prompt-chip" data-wiki-topic="Python (programming language)">Python</button>
+      <button type="button" class="prompt-chip" data-wiki-topic="Django (web framework)">Django</button>
+      <button type="button" class="prompt-chip" data-wiki-topic="Solar System">Solar System</button>
+    </div>
+  </section>
+
+  <div class="alert alert-danger d-none mb-4" id="wikiError" role="alert"></div>
+
+  <div class="glass-card p-5 text-center d-none mb-4" id="wikiLoading">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <div class="small text-muted-custom">Searching Wikipedia...</div>
+  </div>
+
+  <!-- Disambiguation suggestions -->
+  <section class="glass-card p-4 d-none mb-4" id="wikiDisambiguation">
+    <h2 class="h6 fw-bold mb-2"><i class="bi bi-signpost-split me-2 text-warning"></i>Multiple Topics Found</h2>
+    <p class="text-muted-custom small mb-3" id="wikiDisambigMsg"></p>
+    <div class="d-flex flex-wrap gap-2" id="wikiDisambigList"></div>
+  </section>
+
+  <!-- Article Result -->
+  <article class="glass-card p-4 d-none" id="wikiResult">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-8">
+        <div class="d-inline-flex align-items-center gap-2 category-badge mb-2">
+          <i class="bi bi-globe2"></i> Wikipedia
+        </div>
+        <h2 class="h3 fw-bold mb-2" id="wikiTitle">Topic Title</h2>
+        <p class="lead fs-6 fw-medium mb-3" style="color: var(--brand-primary);" id="wikiShortDesc"></p>
+        <p class="text-muted-custom mb-4" style="line-height: 1.75;" id="wikiSummary"></p>
+
+        <div class="d-flex flex-wrap gap-2">
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-gradient" id="wikiLink">
+            <i class="bi bi-box-arrow-up-right"></i>
+            <span>Read Full Article</span>
+          </a>
+          <button type="button" class="btn btn-glass" id="wikiCopyBtn">
+            <i class="bi bi-clipboard"></i>
+            <span>Copy Summary</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="col-lg-4 text-center">
+        <img id="wikiImage" src="" alt="" class="img-fluid rounded-4 shadow d-none mb-3" style="max-height: 280px; object-fit: cover;">
+      </div>
+    </div>
+
+    <div class="border-top mt-4 pt-3 d-none" style="border-color: var(--border) !important;" id="wikiRelatedWrap">
+      <div class="small fw-semibold text-subtle mb-2">Related topics</div>
+      <div class="d-flex flex-wrap gap-2" id="wikiRelatedList"></div>
+    </div>
+  </article>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/wikipedia.js' %}"></script>
+{% endblock %}

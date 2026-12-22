@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Hero Welcome Banner -->
+<section class="hero-banner mb-4">
+  <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+    <div class="col-lg-8">
+      <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: rgba(255,255,255,0.16); font-size:0.82rem;">
+        <i class="bi bi-stars"></i>
+        <span>Powered by Groq · GPT-OSS 120B</span>
+      </div>
+      <h1 class="display-6 fw-bold mb-2" id="dashboardGreeting" data-name="{{ request.user.profile.display_name }}">
+        Welcome back, {{ request.user.profile.display_name }}
+      </h1>
+      <p class="mb-4 opacity-90" style="max-width: 620px;">
+        I'm <strong>Nova</strong>, your personal AI assistant. Ask questions by text or voice, manage private notes,
+        check live weather, explore Wikipedia, and summarize PDF documents in seconds.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'assistant:chat' %}" class="btn btn-light fw-semibold px-4 py-2 rounded-3">
+          <i class="bi bi-chat-dots-fill me-1 text-primary"></i> Start AI Chat
+        </a>
+        <a href="{% url 'assistant:voice' %}" class="btn btn-outline-light fw-semibold px-4 py-2 rounded-3">
+          <i class="bi bi-mic-fill me-1"></i> Voice Mode
+        </a>
+      </div>
+    </div>
+
+    <div class="col-lg-4 text-lg-end">
+      <div class="p-3 rounded-4 d-inline-block text-start text-lg-end" style="background: rgba(15, 23, 42, 0.28); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18);">
+        <div class="live-clock fs-2" id="dashboardTime">{{ server_now|date:"h:i:s A" }}</div>
+        <div class="small opacity-90" id="dashboardDate">{{ server_now|date:"l, F d, Y" }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- API Configuration Notice (only shown if keys missing) -->
+{% if not groq_configured or not weather_configured %}
+<div class="glass-card p-3 mb-4 d-flex align-items-start gap-3 border-warning-subtle">
+  <i class="bi bi-info-circle-fill text-warning fs-4"></i>
+  <div class="small">
+    <strong>API setup notice:</strong>
+    {% if not groq_configured %}<code>GROQ_API_KEY</code> is not configured in <code>.env</code> (AI Chat &amp; PDF Summarizer need it). {% endif %}
+    {% if not weather_configured %}<code>OPENWEATHER_API_KEY</code> is not configured in <code>.env</code> (Weather lookup needs it).{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Top Metrics Row -->
+<section class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="glass-card stat-card h-100">
+      <div class="stat-icon icon-indigo"><i class="bi bi-journal-text"></i></div>
+      <div>
+        <div class="fs-4 fw-bold">{{ total_notes }}</div>
+        <div class="text-subtle small">Total Notes</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="glass-card stat-card h-100">
+      <div class="stat-icon icon-purple"><i class="bi bi-chat-square-text-fill"></i></div>
+      <div>
+        <div class="fs-4 fw-bold">{{ total_conversations }}</div>
+        <div class="text-subtle small">Conversations</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="glass-card stat-card h-100">
+      <div class="stat-icon icon-rose"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+      <div>
+        <div class="fs-4 fw-bold">{{ total_pdfs }}</div>
+        <div class="text-subtle small">PDFs Summarized</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="glass-card stat-card h-100" id="dashboardWeather" data-city="{{ preferred_city }}" data-url="{% url 'assistant:api_weather' %}">
+      <div class="stat-icon icon-sky" style="background: rgba(56, 189, 248, 0.16);">
+        <i class="bi bi-cloud-sun-fill fs-2 text-info" id="dashWeatherIcon"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="fs-4 fw-bold" id="dashWeatherTemp">--°C</div>
+        <div class="text-subtle small text-truncate" id="dashWeatherMeta">Loading {{ preferred_city }}...</div>
+        <div class="text-subtle" style="font-size:0.72rem;" id="dashWeatherExtra">Fetching live weather</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Access Cards (6 requested features) -->
+<section class="mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="h5 fw-bold mb-0">Quick Access</h2>
+    <span class="text-subtle small">Choose a tool to get started</span>
+  </div>
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-4">
+      <a href="{% url 'assistant:chat' %}" class="glass-card glass-card-hover quick-card">
+        <div class="stat-icon icon-indigo"><i class="bi bi-chat-dots-fill"></i></div>
+        <div>
+          <h3 class="h6 fw-bold mb-1">AI Chat Assistant</h3>
+          <p class="text-muted-custom small mb-0">Ask coding, study, writing, and everyday questions with full conversation memory.</p>
+        </div>
+        <div class="quick-card-arrow">Open Chat <i class="bi bi-arrow-right"></i></div>
+      </a>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+      <a href="{% url 'assistant:voice' %}" class="glass-card glass-card-hover quick-card">
+        <div class="stat-icon icon-purple"><i class="bi bi-mic-fill"></i></div>
+        <div>
+          <h3 class="h6 fw-bold mb-1">Voice Assistant</h3>
+          <p class="text-muted-custom small mb-0">Speak naturally with speech-to-text input and hear AI answers read aloud.</p>
+        </div>
+        <div class="quick-card-arrow">Start Talking <i class="bi bi-arrow-right"></i></div>
+      </a>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+      <a href="{% url 'assistant:weather' %}" class="glass-card glass-card-hover quick-card">
+        <div class="stat-icon icon-sky"><i class="bi bi-cloud-sun-fill"></i></div>
+        <div>
+          <h3 class="h6 fw-bold mb-1">Weather</h3>
+          <p class="text-muted-custom small mb-0">Check live temperature, humidity, wind speed, pressure, and sunrise/sunset.</p>
+        </div>
+        <div class="quick-card-arrow">Check Weather <i class="bi bi-arrow-right"></i></div>
+      </a>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+      <a href="{% url 'notes:index' %}" class="glass-card glass-card-hover quick-card">
+        <div class="stat-icon icon-teal"><i class="bi bi-journal-richtext"></i></div>
+        <div>
+          <h3 class="h6 fw-bold mb-1">Notes Manager</h3>
+          <p class="text-muted-custom small mb-0">Create, edit, pin, search, and organize private notes saved to your account.</p>
+        </div>
+        <div class="quick-card-arrow">Manage Notes <i class="bi bi-arrow-right"></i></div>
+      </a>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+      <a href="{% url 'assistant:wikipedia' %}" class="glass-card glass-card-hover quick-card">
+        <div class="stat-icon icon-amber"><i class="bi bi-globe2"></i></div>
+        <div>
+          <h3 class="h6 fw-bold mb-1">Wikipedia Search</h3>
+          <p class="text-muted-custom small mb-0">Instantly look up concise summaries, related topics, and original article links.</p>
+        </div>
+        <div class="quick-card-arrow">Search Topics <i class="bi bi-arrow-right"></i></div>
+      </a>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+      <a href="{% url 'assistant:pdf' %}" class="glass-card glass-card-hover quick-card">
+        <div class="stat-icon icon-rose"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+        <div>
+          <h3 class="h6 fw-bold mb-1">PDF Summarizer</h3>
+          <p class="text-muted-custom small mb-0">Upload PDFs to extract text with PyMuPDF and generate structured AI summaries.</p>
+        </div>
+        <div class="quick-card-arrow">Summarize PDF <i class="bi bi-arrow-right"></i></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Conversations & Recent Notes -->
+<section class="row g-3">
+  <div class="col-lg-7">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Conversations</h2>
+        <a href="{% url 'assistant:chat' %}" class="small fw-semibold" style="color: var(--brand-primary);">View all</a>
+      </div>
+
+      {% if recent_conversations %}
+      <div class="d-flex flex-column gap-2">
+        {% for conv in recent_conversations %}
+        <a href="{% if conv.is_voice %}{% url 'assistant:voice' %}{% else %}{% url 'assistant:chat' %}?c={{ conv.id }}{% endif %}" class="p-3 rounded-3 border d-flex align-items-center justify-content-between gap-3" style="border-color: var(--border) !important; background: var(--surface-hover);">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <span class="stat-icon {% if conv.is_voice %}icon-purple{% else %}icon-indigo{% endif %}" style="width:38px;height:38px;border-radius:11px;font-size:1rem;">
+              <i class="bi {% if conv.is_voice %}bi-mic-fill{% else %}bi-chat-dots-fill{% endif %}"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="fw-semibold small text-truncate">{{ conv.title }}</div>
+              <div class="text-subtle" style="font-size:0.75rem;">{{ conv.updated_at|date:"M d, Y · h:i A" }}</div>
+            </div>
+          </div>
+          <i class="bi bi-chevron-right text-subtle"></i>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-subtle">
+        <i class="bi bi-chat-square-dots fs-2 d-block mb-2"></i>
+        <p class="small mb-3">No conversations yet. Say hello to Nova!</p>
+        <a href="{% url 'assistant:chat' %}" class="btn btn-gradient btn-sm">Start First Chat</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-journal-bookmark me-2 text-info"></i>Recent Notes</h2>
+        <a href="{% url 'notes:index' %}" class="small fw-semibold" style="color: var(--brand-primary);">Manage</a>
+      </div>
+
+      {% if recent_notes %}
+      <div class="d-flex flex-column gap-2">
+        {% for note in recent_notes %}
+        <a href="{% url 'notes:index' %}" class="p-3 rounded-3 border" style="border-color: var(--border) !important; background: var(--surface-hover);">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <span class="fw-semibold small text-truncate">{{ note.title }}</span>
+            <span class="category-badge" style="font-size:0.65rem;">{{ note.get_category_display }}</span>
+          </div>
+          <div class="text-muted-custom small text-truncate">{{ note.content }}</div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-subtle">
+        <i class="bi bi-journal-plus fs-2 d-block mb-2"></i>
+        <p class="small mb-3">Save reminders, study summaries, or ideas here.</p>
+        <a href="{% url 'notes:index' %}" class="btn btn-glass btn-sm">Add a Note</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

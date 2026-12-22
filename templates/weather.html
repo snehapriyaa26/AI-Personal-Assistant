@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Weather — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}Weather Assistant{% endblock %}
+
+{% block content %}
+<div id="weatherApp" data-url="{% url 'assistant:api_weather' %}" data-default-city="{{ preferred_city }}">
+  <!-- Search Card -->
+  <section class="glass-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h5 fw-bold mb-1">Live Weather Lookup</h1>
+        <p class="text-muted-custom small mb-0">Enter any city worldwide for real-time temperature, humidity, wind speed, and more.</p>
+      </div>
+      {% if not weather_configured %}
+      <span class="status-pill"><span class="status-dot warn"></span>API Key Missing</span>
+      {% endif %}
+    </div>
+
+    <form id="weatherForm" class="row g-2 align-items-center mb-3">
+      <div class="col-md-9">
+        <input
+          type="search"
+          id="weatherCityInput"
+          class="form-control glass-input"
+          placeholder="Search city (e.g., Mumbai, London, Tokyo, New York)..."
+          value="{{ preferred_city }}"
+          required
+        >
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-gradient w-100" id="weatherSearchBtn" style="height:46px;">
+          <i class="bi bi-search"></i>
+          <span>Check Weather</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2">
+      <span class="small text-subtle align-self-center me-1">Quick cities:</span>
+      <button type="button" class="prompt-chip" data-quick-city="Mumbai">Mumbai</button>
+      <button type="button" class="prompt-chip" data-quick-city="Delhi">Delhi</button>
+      <button type="button" class="prompt-chip" data-quick-city="London">London</button>
+      <button type="button" class="prompt-chip" data-quick-city="New York">New York</button>
+      <button type="button" class="prompt-chip" data-quick-city="Tokyo">Tokyo</button>
+      <button type="button" class="prompt-chip" data-quick-city="Bengaluru">Bengaluru</button>
+    </div>
+  </section>
+
+  <!-- Error / Loading -->
+  <div class="alert alert-danger d-none mb-4" id="weatherError" role="alert"></div>
+
+  <div class="glass-card p-5 text-center d-none mb-4" id="weatherLoading">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <div class="small text-muted-custom">Fetching live weather data...</div>
+  </div>
+
+  <!-- Results -->
+  <section id="weatherResult" class="d-none">
+    <div class="weather-hero mb-4">
+      <div class="row align-items-center g-4">
+        <div class="col-md-7">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-geo-alt-fill"></i>
+            <span class="fs-5 fw-semibold" id="wCity">City</span>
+          </div>
+          <div class="weather-temp mb-2" id="wTemp">--°C</div>
+          <div class="fs-5 fw-medium mb-1" id="wDesc">Clear Sky</div>
+          <div class="small opacity-90" id="wFeels">Feels like --°C</div>
+        </div>
+        <div class="col-md-5 text-md-end">
+          <i class="bi bi-cloud-sun-fill weather-icon-lg d-block mb-2" id="wIcon"></i>
+          <div class="small opacity-75 mb-2" id="wUpdated">Updated just now</div>
+          <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="saveDefaultCityBtn">
+            <i class="bi bi-bookmark-star me-1"></i> Set as default city
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-6 col-lg-4">
+        <div class="weather-metric">
+          <div class="stat-icon icon-sky"><i class="bi bi-droplet-fill"></i></div>
+          <div>
+            <div class="text-subtle small">Humidity</div>
+            <div class="fs-5 fw-bold" id="wHumidity">--%</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <div class="weather-metric">
+          <div class="stat-icon icon-teal"><i class="bi bi-wind"></i></div>
+          <div>
+            <div class="text-subtle small">Wind Speed</div>
+            <div class="fs-5 fw-bold" id="wWind">-- m/s</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <div class="weather-metric">
+          <div class="stat-icon icon-purple"><i class="bi bi-speedometer2"></i></div>
+          <div>
+            <div class="text-subtle small">Pressure</div>
+            <div class="fs-5 fw-bold" id="wPressure">-- hPa</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <div class="weather-metric">
+          <div class="stat-icon icon-indigo"><i class="bi bi-eye-fill"></i></div>
+          <div>
+            <div class="text-subtle small">Visibility</div>
+            <div class="fs-5 fw-bold" id="wVisibility">-- km</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <div class="weather-metric">
+          <div class="stat-icon icon-amber"><i class="bi bi-sunrise-fill"></i></div>
+          <div>
+            <div class="text-subtle small">Sunrise</div>
+            <div class="fs-5 fw-bold" id="wSunrise">--:--</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <div class="weather-metric">
+          <div class="stat-icon icon-rose"><i class="bi bi-sunset-fill"></i></div>
+          <div>
+            <div class="text-subtle small">Sunset</div>
+            <div class="fs-5 fw-bold" id="wSunset">--:--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/weather.js' %}"></script>
+{% endblock %}

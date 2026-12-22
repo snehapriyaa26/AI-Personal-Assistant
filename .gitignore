@@ -1,6 +1,11 @@
+# Python / Django
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.sqlite3
 .env
-db.sqlite3
 staticfiles/
+media/pdfs/*
+!media/pdfs/.gitkeep
+.vscode/
+.idea/

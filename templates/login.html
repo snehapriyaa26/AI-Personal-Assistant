@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign In — Nova AI Personal Assistant{% endblock %}
+
+{% block shell %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card fade-in">
+    <div class="d-flex justify-content-end mb-2">
+      <button type="button" class="btn btn-glass btn-icon theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+        <i class="bi bi-sun-fill icon-sun text-warning"></i>
+        <i class="bi bi-moon-stars-fill icon-moon text-primary"></i>
+      </button>
+    </div>
+
+    <div class="text-center mb-4">
+      <img src="{% static 'images/avatar.svg' %}" alt="Nova AI" width="58" height="58" class="mb-3 rounded-4 shadow">
+      <h1 class="h3 fw-bold mb-1">Welcome back</h1>
+      <p class="text-muted-custom mb-0">Sign in to your private AI Personal Assistant.</p>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} py-2 small" role="alert">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      <div class="mb-3">
+        <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold small">Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}
+        <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mb-4">
+        <label for="{{ form.password.id_for_label }}" class="form-label fw-semibold small">Password</label>
+        {{ form.password }}
+        {% if form.password.errors %}
+        <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-gradient w-100 py-2">
+        <i class="bi bi-box-arrow-in-right"></i>
+        <span>Sign In</span>
+      </button>
+    </form>
+
+    <div class="text-center mt-4 pt-3 border-top" style="border-color: var(--border) !important;">
+      <span class="text-muted-custom small">New to Nova AI?</span>
+      <a href="{% url 'accounts:register' %}" class="fw-semibold small ms-1" style="color: var(--brand-primary);">
+        Create an account
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

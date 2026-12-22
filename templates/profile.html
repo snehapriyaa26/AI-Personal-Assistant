@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Profile & Settings — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}Profile &amp; Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-8">
+    <div class="glass-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom" style="border-color: var(--border) !important;">
+        <div class="user-avatar" style="width:62px;height:62px;border-radius:18px;font-size:1.35rem;">
+          {{ request.user.profile.initials }}
+        </div>
+        <div>
+          <h1 class="h5 fw-bold mb-0">{{ request.user.profile.display_name }}</h1>
+          <div class="text-subtle small">@{{ request.user.username }} · Member since {{ request.user.date_joined|date:"M Y" }}</div>
+        </div>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label for="{{ user_form.first_name.id_for_label }}" class="form-label fw-semibold small">First Name</label>
+            {{ user_form.first_name }}
+            {% if user_form.first_name.errors %}<div class="text-danger small mt-1">{{ user_form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <label for="{{ user_form.last_name.id_for_label }}" class="form-label fw-semibold small">Last Name</label>
+            {{ user_form.last_name }}
+            {% if user_form.last_name.errors %}<div class="text-danger small mt-1">{{ user_form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label for="{{ user_form.email.id_for_label }}" class="form-label fw-semibold small">Email Address</label>
+            {{ user_form.email }}
+            {% if user_form.email.errors %}<div class="text-danger small mt-1">{{ user_form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <label for="{{ profile_form.preferred_city.id_for_label }}" class="form-label fw-semibold small">Default Weather City</label>
+            {{ profile_form.preferred_city }}
+          </div>
+          <div class="col-sm-6">
+            <label for="{{ profile_form.theme_preference.id_for_label }}" class="form-label fw-semibold small">Theme Preference</label>
+            {{ profile_form.theme_preference }}
+          </div>
+          <div class="col-12">
+            <label for="{{ profile_form.bio.id_for_label }}" class="form-label fw-semibold small">Bio / Assistant Notes</label>
+            {{ profile_form.bio }}
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <a href="{% url 'assistant:dashboard' %}" class="btn btn-glass">Cancel</a>
+          <button type="submit" class="btn btn-gradient">
+            <i class="bi bi-check2-circle"></i>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.getElementById("id_theme_preference");
+    if (!select) return;
+    select.addEventListener("change", () => {
+      const val = select.value === "system" ? null : select.value;
+      Nova.setStoredScheme(val);
+      Nova.applySchemeMeta(val);
+    });
+  });
+</script>
+{% endblock %}

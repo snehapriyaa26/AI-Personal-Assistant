@@ -1,29 +1,33 @@
 from django.urls import path
+
 from . import views
 
+app_name = "assistant"
+
 urlpatterns = [
-
-    path("", views.home, name="home"),
-
-    path("chat/", views.chat, name="chat"),
-    path("chat-api/", views.chat_api, name="chat_api"),
-
-    path("voice/", views.voice_page, name="voice"),
-
-    path("pdf/", views.pdf_page, name="pdf"),
-    path("pdf-summary/", views.pdf_summary, name="pdf_summary"),
-
-    path("weather/", views.weather_page, name="weather"),
-    path("weather-api/", views.weather_api, name="weather_api"),
-
-    path("notes/", views.notes_page, name="notes"),
-    path("notes-api/", views.notes_api, name="notes_api"),
-    path("notes-api/<int:note_id>/", views.notes_api, name="note_detail"),
-
-    path("settings/", views.settings_page, name="settings"),
-    path("settings-api/", views.settings_api, name="settings_api"),
-
-    path("history/", views.history_page, name="history"),
-    path("history-api/", views.history_api, name="history_api"),
-
+    path("", views.dashboard_view, name="dashboard"),
+    # AI Chat Assistant
+    path("chat/", views.chat_view, name="chat"),
+    path("api/conversations/", views.conversations_api, name="api_conversations"),
+    path("api/conversations/new/", views.create_conversation_api, name="api_conversation_new"),
+    path(
+        "api/conversations/<int:conversation_id>/",
+        views.conversation_detail_api,
+        name="api_conversation_detail",
+    ),
+    path("api/chat/send/", views.chat_send_api, name="api_chat_send"),
+    # Voice Assistant
+    path("voice/", views.voice_view, name="voice"),
+    path("api/voice/transcribe/", views.voice_transcribe_api, name="api_voice_transcribe"),
+    path("api/voice/speak/", views.voice_speak_api, name="api_voice_speak"),
+    # Weather
+    path("weather/", views.weather_view, name="weather"),
+    path("api/weather/", views.weather_api, name="api_weather"),
+    # Wikipedia
+    path("wikipedia/", views.wikipedia_view, name="wikipedia"),
+    path("api/wikipedia/", views.wikipedia_api, name="api_wikipedia"),
+    # PDF Summarizer
+    path("pdf-summarizer/", views.pdf_summarizer_view, name="pdf"),
+    path("api/pdf/summarize/", views.pdf_summarize_api, name="api_pdf_summarize"),
+    path("api/pdf/<int:record_id>/", views.pdf_delete_api, name="api_pdf_delete"),
 ]

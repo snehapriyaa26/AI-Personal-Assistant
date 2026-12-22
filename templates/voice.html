@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Voice Assistant — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}Voice Assistant{% endblock %}
+
+{% block content %}
+<div
+  id="voiceApp"
+  class="row g-4"
+  data-chat-url="{% url 'assistant:api_chat_send' %}"
+  data-transcribe-url="{% url 'assistant:api_voice_transcribe' %}"
+  data-speak-url="{% url 'assistant:api_voice_speak' %}"
+  data-conv-id="{% if voice_conversation %}{{ voice_conversation.id }}{% endif %}"
+>
+  <div class="col-lg-8">
+    <div class="glass-card voice-stage mb-4">
+      <span class="status-pill mb-3">
+        <i class="bi bi-soundwave text-primary"></i>
+        SpeechRecognition · pyttsx3
+      </span>
+
+      <button type="button" class="voice-orb-btn mb-4" id="voiceMicBtn" aria-label="Start or stop voice input">
+        <i class="bi bi-mic-fill"></i>
+      </button>
+
+      <div class="voice-wave mb-2" id="voiceWave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <h1 class="h5 fw-bold mb-1" id="voiceStatus">Ready — click the microphone to speak</h1>
+      <p class="text-muted-custom small mb-3">Speak your question, or upload a WAV clip for server-side SpeechRecognition.</p>
+
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-3">
+        <label class="btn btn-glass btn-sm mb-0" style="cursor:pointer;">
+          <i class="bi bi-upload"></i>
+          <span>Upload WAV Audio</span>
+          <input type="file" id="audioUploadInput" accept=".wav,audio/wav" class="d-none">
+        </label>
+
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="autoSpeakToggle" checked>
+          <label class="form-check-label small" for="autoSpeakToggle">Auto-speak responses</label>
+        </div>
+      </div>
+
+      <div class="alert alert-danger w-100 small d-none mb-0" id="voiceError" role="alert"></div>
+    </div>
+
+    <!-- Recognized Text & AI Response -->
+    <div class="glass-card p-4">
+      <div class="mb-3">
+        <label for="recognizedText" class="form-label fw-semibold small">
+          <i class="bi bi-chat-quote me-1 text-primary"></i> Recognized Speech / Prompt
+        </label>
+        <div class="d-flex gap-2">
+          <input
+            type="text"
+            id="recognizedText"
+            class="form-control glass-input"
+            placeholder="Your spoken words will appear here..."
+          >
+          <button type="button" class="btn btn-gradient" id="sendVoiceTextBtn">
+            <i class="bi bi-send-fill"></i>
+            <span class="d-none d-sm-inline">Ask</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="border-top pt-3" style="border-color: var(--border) !important;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <span class="fw-semibold small"><i class="bi bi-stars me-1 text-primary"></i> AI Response</span>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-glass btn-sm" id="playVoiceBtn" disabled>
+              <i class="bi bi-play-fill"></i> Play
+            </button>
+            <button type="button" class="btn btn-glass btn-sm" id="serverTtsBtn" disabled title="Synthesize audio via pyttsx3 on the server">
+              <i class="bi bi-cpu"></i> Server TTS
+            </button>
+            <button type="button" class="btn btn-glass btn-sm text-danger" id="stopVoiceBtn" disabled>
+              <i class="bi bi-stop-fill"></i> Stop
+            </button>
+          </div>
+        </div>
+
+        <div id="voiceResponse" class="p-3 rounded-3 md-content text-muted-custom" style="background: var(--surface-hover); min-height: 88px;">
+          Your assistant's answer will appear here after you speak or submit a prompt.
+        </div>
+        <audio id="serverAudioPlayer" controls class="w-100 mt-3 d-none"></audio>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Voice Exchanges -->
+  <div class="col-lg-4">
+    <div class="glass-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Voice Log</h2>
+      <div class="d-flex flex-column gap-2" id="voiceHistoryList" style="max-height: 560px; overflow-y: auto;">
+        {% for msg in voice_messages %}
+        <div class="p-3 rounded-3 border" style="border-color: var(--border) !important; background: {% if msg.role == 'user' %}var(--surface-hover){% else %}var(--surface-solid){% endif %};">
+          <div class="d-flex justify-content-between small text-subtle mb-1">
+            <strong>{% if msg.role == 'user' %}You{% else %}Nova AI{% endif %}</strong>
+            <span>{{ msg.created_at|date:"h:i A" }}</span>
+          </div>
+          <div class="small">{{ msg.content|truncatechars:220 }}</div>
+        </div>
+        {% empty %}
+        <div class="text-center text-subtle small py-4 voice-empty">
+          <i class="bi bi-mic fs-2 d-block mb-2"></i>
+          Your voice conversation history will appear here.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/voice.js' %}"></script>
+{% endblock %}

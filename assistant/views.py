@@ -1,373 +1,440 @@
-import os
 import json
-import requests
+import os
+import re
 
-from django.shortcuts import render
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from .models import Note, UserProfile, ChatHistory
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from dotenv import load_dotenv
-from groq import Groq
-from PyPDF2 import PdfReader
+from notes.models import Note
 
-load_dotenv()
-
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
+from .models import ChatMessage, Conversation, PDFSummaryRecord
+from .services import (
+    ServiceError,
+    extract_pdf_text,
+    fetch_weather,
+    generate_ai_reply,
+    search_wikipedia,
+    summarize_pdf_text,
+    synthesize_speech_wav,
+    transcribe_audio_file,
 )
 
-def home(request):
-    return render(request, "assistant/home.html")
 
-def chat(request):
-    return render(request, "assistant/chat.html")
-
-def pdf_page(request):
-    return render(request, "assistant/pdf.html")
-
-def weather_page(request):
-    return render(request, "assistant/weather.html")
-
-def notes_page(request):
-    return render(request, "assistant/notes.html")
-
-def settings_page(request):
-    return render(request, "assistant/settings.html")
-
-def voice_page(request):
-    return render(request, "assistant/voice.html")
-
-def history_page(request):
-    return render(request, "assistant/history.html")
+def _strip_markdown_for_speech(text: str) -> str:
+    """Clean Markdown symbols so spoken responses sound natural."""
+    cleaned = re.sub(r"```[\s\S]*?```", " Code snippet omitted. ", text)
+    cleaned = re.sub(r"`([^`]+)`", r"\1", cleaned)
+    cleaned = re.sub(r"[#*_\->~]+", " ", cleaned)
+    cleaned = re.sub(r"\[([^\]]+)\]\([^\)]+\)", r"\1", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned)
+    return cleaned.strip()
 
 
-def history_api(request):
-
-    chats = ChatHistory.objects.all().order_by("-created_at")
-
-    data = []
-
-    for chat in chats:
-        data.append({
-            "id": chat.id,
-            "message": chat.user_message,
-            "reply": chat.ai_reply,
-            "date": chat.created_at.strftime("%d %b %Y %I:%M %p")
-        })
-
-    return JsonResponse(data, safe=False)
+def _make_conversation_title(first_message: str) -> str:
+    title = " ".join(first_message.strip().split())
+    if len(title) > 52:
+        return title[:49].rstrip() + "..."
+    return title or "New Conversation"
 
 
-@csrf_exempt
-def chat_api(request):
+# ---------------------------------------------------------------------------
+# Dashboard
+# ---------------------------------------------------------------------------
 
-    if request.method == "POST":
+@login_required
+def dashboard_view(request):
+    user = request.user
+    recent_conversations = Conversation.objects.filter(user=user).order_by("-updated_at")[:5]
+    total_notes = Note.objects.filter(user=user).count()
+    total_conversations = Conversation.objects.filter(user=user).count()
+    total_pdfs = PDFSummaryRecord.objects.filter(user=user).count()
+    recent_notes = Note.objects.filter(user=user).order_by("-updated_at")[:3]
+    preferred_city = getattr(user.profile, "preferred_city", "London") or "London"
 
-        try:
+    return render(
+        request,
+        "dashboard.html",
+        {
+            "active_page": "dashboard",
+            "recent_conversations": recent_conversations,
+            "recent_notes": recent_notes,
+            "total_notes": total_notes,
+            "total_conversations": total_conversations,
+            "total_pdfs": total_pdfs,
+            "preferred_city": preferred_city,
+            "server_now": timezone.localtime(),
+            "groq_configured": bool(
+                settings.GROQ_API_KEY and not settings.GROQ_API_KEY.startswith("your_")
+            ),
+            "weather_configured": bool(
+                settings.OPENWEATHER_API_KEY
+                and not settings.OPENWEATHER_API_KEY.startswith("your_")
+            ),
+        },
+    )
 
-            data = json.loads(request.body)
-            message = data.get("message", "")
 
-            completion = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=[
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are an intelligent AI Personal Assistant. "
-                            "You help users with coding, studies, writing, "
-                            "general knowledge, productivity, and daily tasks. "
-                            "Answer clearly, politely, and accurately."
-                        ),
-                    },
-                    {
-                        "role": "user",
-                        "content": message,
-                    },
-                ],
-                temperature=0.7,
-                max_tokens=1024,
-            )
+# ---------------------------------------------------------------------------
+# AI Chat Assistant
+# ---------------------------------------------------------------------------
 
-            reply = completion.choices[0].message.content
+@login_required
+def chat_view(request):
+    conversations = Conversation.objects.filter(user=request.user, is_voice=False)
+    active_id = request.GET.get("c")
+    active_conversation = None
+    active_messages = []
 
-            ChatHistory.objects.create(
-                user_message=message,
-                ai_reply=reply
-            )
+    if active_id:
+        active_conversation = Conversation.objects.filter(
+            id=active_id, user=request.user
+        ).first()
+    if active_conversation is None:
+        active_conversation = conversations.first()
+    if active_conversation:
+        active_messages = active_conversation.messages.all()
 
-            return JsonResponse({
-                "reply": reply
-            })
+    return render(
+        request,
+        "chat.html",
+        {
+            "active_page": "chat",
+            "conversations": conversations,
+            "active_conversation": active_conversation,
+            "active_messages": active_messages,
+            "groq_configured": bool(
+                settings.GROQ_API_KEY and not settings.GROQ_API_KEY.startswith("your_")
+            ),
+        },
+    )
 
-        except Exception as e:
 
-            return JsonResponse({
-                "reply": f"Error: {str(e)}"
-            })
+@login_required
+@require_GET
+def conversations_api(request):
+    conversations = Conversation.objects.filter(user=request.user, is_voice=False)
+    return JsonResponse({"conversations": [c.to_dict() for c in conversations]})
 
-    return JsonResponse({
-        "reply": "Invalid request"
-    })
 
-@csrf_exempt
-def pdf_summary(request):
+@login_required
+@require_http_methods(["GET", "DELETE"])
+def conversation_detail_api(request, conversation_id):
+    conversation = get_object_or_404(Conversation, id=conversation_id, user=request.user)
 
-    if request.method != "POST":
-        return JsonResponse({
-            "error": "Invalid request."
-        })
+    if request.method == "DELETE":
+        conversation.delete()
+        return JsonResponse({"success": True})
 
+    messages = [m.to_dict() for m in conversation.messages.all()]
+    return JsonResponse(
+        {
+            "conversation": conversation.to_dict(),
+            "messages": messages,
+        }
+    )
+
+
+@login_required
+@require_POST
+def create_conversation_api(request):
+    conversation = Conversation.objects.create(
+        user=request.user,
+        title="New Conversation",
+        is_voice=False,
+    )
+    return JsonResponse({"conversation": conversation.to_dict()}, status=201)
+
+
+@login_required
+@require_POST
+def chat_send_api(request):
     try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
 
-        uploaded_pdf = request.FILES.get("pdf")
+    user_text = (payload.get("message") or "").strip()
+    conversation_id = payload.get("conversation_id")
+    is_voice = bool(payload.get("is_voice", False))
 
-        if not uploaded_pdf:
-            return JsonResponse({
-                "error": "No PDF uploaded."
-            })
+    if not user_text:
+        return JsonResponse({"error": "Please enter a message."}, status=400)
+    if len(user_text) > 8000:
+        return JsonResponse({"error": "Message is too long (max 8000 characters)."}, status=400)
 
-        reader = PdfReader(uploaded_pdf)
-
-        text = ""
-
-        for page in reader.pages:
-            page_text = page.extract_text()
-            if page_text:
-                text += page_text + "\n"
-
-        if not text.strip():
-            return JsonResponse({
-                "error": "Could not extract text from the PDF."
-            })
-        
-        text = text[:12000]
-
-        prompt = f"""
-Summarize the following PDF.
-
-Return:
-1. A concise summary.
-2. Five key points.
-
-PDF Content:
-
-{text}
-"""
-
-        completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are an expert document summarizer."
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            temperature=0.3,
-            max_tokens=800,
+    if conversation_id:
+        conversation = get_object_or_404(
+            Conversation, id=conversation_id, user=request.user
+        )
+    else:
+        conversation = Conversation.objects.create(
+            user=request.user,
+            title=_make_conversation_title(user_text),
+            is_voice=is_voice,
         )
 
-        ai_response = completion.choices[0].message.content
+    # Save user message first
+    user_msg = ChatMessage.objects.create(
+        conversation=conversation,
+        role="user",
+        content=user_text,
+    )
 
-        lines = [
-            line.strip("-• ").strip()
-            for line in ai_response.split("\n")
-            if line.strip()
-        ]
+    if conversation.title == "New Conversation":
+        conversation.title = _make_conversation_title(user_text)
+        conversation.save(update_fields=["title", "updated_at"])
 
-        key_points = []
+    # Send last 16 messages for multi-turn context
+    history_qs = conversation.messages.order_by("-created_at", "-id")[:16]
+    history = [
+        {"role": msg.role, "content": msg.content}
+        for msg in reversed(list(history_qs))
+    ]
 
-        for line in lines:
-            if len(key_points) < 5:
-                key_points.append(line)
+    try:
+        reply_text = generate_ai_reply(history)
+    except ServiceError as exc:
+        return JsonResponse(
+            {
+                "error": exc.message,
+                "conversation": conversation.to_dict(),
+                "user_message": user_msg.to_dict(),
+            },
+            status=exc.status_code,
+        )
 
-        return JsonResponse({
-            "summary": ai_response,
-            "key_points": key_points
-        })
+    assistant_msg = ChatMessage.objects.create(
+        conversation=conversation,
+        role="assistant",
+        content=reply_text,
+    )
+    conversation.save(update_fields=["updated_at"])
 
-    except Exception as e:
+    return JsonResponse(
+        {
+            "conversation": conversation.to_dict(),
+            "user_message": user_msg.to_dict(),
+            "assistant_message": assistant_msg.to_dict(),
+            "speech_text": _strip_markdown_for_speech(reply_text),
+        }
+    )
 
-        return JsonResponse({
-            "error": str(e)
-        })
 
-@csrf_exempt
+# ---------------------------------------------------------------------------
+# Voice Assistant
+# ---------------------------------------------------------------------------
+
+@login_required
+def voice_view(request):
+    recent_voice = Conversation.objects.filter(user=request.user, is_voice=True).first()
+    voice_messages = recent_voice.messages.order_by("-created_at")[:12] if recent_voice else []
+    return render(
+        request,
+        "voice.html",
+        {
+            "active_page": "voice",
+            "voice_conversation": recent_voice,
+            "voice_messages": list(reversed(list(voice_messages))),
+            "groq_configured": bool(
+                settings.GROQ_API_KEY and not settings.GROQ_API_KEY.startswith("your_")
+            ),
+        },
+    )
+
+
+@login_required
+@require_POST
+def voice_transcribe_api(request):
+    audio_file = request.FILES.get("audio")
+    if not audio_file:
+        return JsonResponse({"error": "No audio recording received."}, status=400)
+    if audio_file.size > 10 * 1024 * 1024:
+        return JsonResponse({"error": "Audio file is too large (max 10 MB)."}, status=400)
+
+    try:
+        transcript = transcribe_audio_file(audio_file)
+    except ServiceError as exc:
+        return JsonResponse({"error": exc.message}, status=exc.status_code)
+
+    return JsonResponse({"text": transcript})
+
+
+@login_required
+@require_POST
+def voice_speak_api(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
+
+    text = _strip_markdown_for_speech(payload.get("text") or "")
+    if not text:
+        return JsonResponse({"error": "Please provide text to speak."}, status=400)
+
+    try:
+        wav_bytes = synthesize_speech_wav(text)
+    except ServiceError as exc:
+        return JsonResponse({"error": exc.message}, status=exc.status_code)
+
+    response = HttpResponse(wav_bytes, content_type="audio/wav")
+    response["Content-Disposition"] = 'inline; filename="response.wav"'
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Weather Assistant
+# ---------------------------------------------------------------------------
+
+@login_required
+def weather_view(request):
+    preferred_city = getattr(request.user.profile, "preferred_city", "London") or "London"
+    return render(
+        request,
+        "weather.html",
+        {
+            "active_page": "weather",
+            "preferred_city": preferred_city,
+            "weather_configured": bool(
+                settings.OPENWEATHER_API_KEY
+                and not settings.OPENWEATHER_API_KEY.startswith("your_")
+            ),
+        },
+    )
+
+
+@login_required
+@require_POST
 def weather_api(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
 
-    if request.method != "POST":
-        return JsonResponse({
-            "error": "Invalid request"
-        })
+    city = (payload.get("city") or "").strip()
+    save_default = bool(payload.get("save_default", False))
 
     try:
+        weather = fetch_weather(city)
+    except ServiceError as exc:
+        return JsonResponse({"error": exc.message}, status=exc.status_code)
 
-        data = json.loads(request.body)
+    if save_default:
+        profile = request.user.profile
+        profile.preferred_city = weather["city"]
+        profile.save(update_fields=["preferred_city", "updated_at"])
 
-        city = data.get("city")
+    return JsonResponse({"weather": weather})
 
-        api_key = os.getenv("OPENWEATHER_API_KEY")
 
-        url = (
-            f"https://api.openweathermap.org/data/2.5/weather"
-            f"?q={city}&appid={api_key}&units=metric"
+# ---------------------------------------------------------------------------
+# Wikipedia Search
+# ---------------------------------------------------------------------------
+
+@login_required
+def wikipedia_view(request):
+    return render(
+        request,
+        "wikipedia.html",
+        {
+            "active_page": "wikipedia",
+        },
+    )
+
+
+@login_required
+@require_POST
+def wikipedia_api(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
+
+    query = (payload.get("query") or "").strip()
+    try:
+        result = search_wikipedia(query)
+    except ServiceError as exc:
+        return JsonResponse({"error": exc.message}, status=exc.status_code)
+
+    return JsonResponse({"result": result})
+
+
+# ---------------------------------------------------------------------------
+# PDF Summarizer
+# ---------------------------------------------------------------------------
+
+@login_required
+def pdf_summarizer_view(request):
+    history = PDFSummaryRecord.objects.filter(user=request.user)[:8]
+    return render(
+        request,
+        "pdf_summarizer.html",
+        {
+            "active_page": "pdf",
+            "history": history,
+            "groq_configured": bool(
+                settings.GROQ_API_KEY and not settings.GROQ_API_KEY.startswith("your_")
+            ),
+        },
+    )
+
+
+@login_required
+@require_POST
+def pdf_summarize_api(request):
+    uploaded = request.FILES.get("pdf")
+    if not uploaded:
+        return JsonResponse({"error": "Please select a PDF file to summarize."}, status=400)
+
+    filename = os.path.basename(uploaded.name or "document.pdf")
+    if not filename.lower().endswith(".pdf"):
+        return JsonResponse({"error": "Only PDF files (.pdf) are supported."}, status=400)
+
+    if uploaded.size == 0:
+        return JsonResponse({"error": "The uploaded PDF file is empty."}, status=400)
+
+    if uploaded.size > settings.MAX_PDF_UPLOAD_SIZE:
+        max_mb = settings.MAX_PDF_UPLOAD_SIZE // (1024 * 1024)
+        return JsonResponse(
+            {"error": f"PDF file exceeds the {max_mb} MB size limit."},
+            status=400,
         )
 
-        response = requests.get(url)
-        weather = response.json()
-
-        if response.status_code != 200:
-
-            return JsonResponse({
-                "error": weather.get("message", "City not found")
-            })
-
-        return JsonResponse({
-
-            "city": weather["name"],
-
-            "country": weather["sys"]["country"],
-
-            "temperature": weather["main"]["temp"],
-
-            "humidity": weather["main"]["humidity"],
-
-            "condition": weather["weather"][0]["main"],
-
-            "wind": weather["wind"]["speed"]
-
-        })
-
-    except Exception as e:
-
-        return JsonResponse({
-            "error": str(e)
-        })
-
-from django.views.decorators.csrf import csrf_exempt
-from django.http import JsonResponse
-from .models import Note
-import json
-
-@csrf_exempt
-def notes_api(request, note_id=None):
-
-    if request.method == "GET":
-
-        search = request.GET.get("search", "")
-
-        if search:
-            notes = Note.objects.filter(title__icontains=search).order_by("-updated_at")
-        else:
-            notes = Note.objects.all().order_by("-updated_at")
-
-        data = []
-
-        for note in notes:
-            data.append({
-                "id": note.id,
-                "title": note.title,
-                "content": note.content
-            })
-
-        return JsonResponse(data, safe=False)
-
-    elif request.method == "POST":
-
-        data = json.loads(request.body)
-
-        note = Note.objects.create(
-            title=data["title"],
-            content=data["content"]
+    pdf_bytes = uploaded.read()
+    # Verify PDF magic header
+    if not pdf_bytes.lstrip()[:5].startswith(b"%PDF-"):
+        return JsonResponse(
+            {"error": "The uploaded file does not appear to be a valid PDF document."},
+            status=400,
         )
 
-        return JsonResponse({
-            "success": True,
-            "id": note.id
-        })
+    try:
+        extracted_text, page_count = extract_pdf_text(pdf_bytes, is_bytes=True)
+        summary = summarize_pdf_text(extracted_text, filename=filename)
+    except ServiceError as exc:
+        return JsonResponse({"error": exc.message}, status=exc.status_code)
 
-    elif request.method == "PUT":
+    uploaded.seek(0)
+    record = PDFSummaryRecord.objects.create(
+        user=request.user,
+        filename=filename,
+        file=uploaded,
+        page_count=page_count,
+        char_count=len(extracted_text),
+        summary=summary,
+    )
 
-        if note_id is None:
-            return JsonResponse({"error": "Note ID required"}, status=400)
+    return JsonResponse({"record": record.to_dict()}, status=201)
 
-        data = json.loads(request.body)
 
-        try:
-            note = Note.objects.get(id=note_id)
-
-            note.title = data["title"]
-            note.content = data["content"]
-            note.save()
-
-            return JsonResponse({"success": True})
-
-        except Note.DoesNotExist:
-            return JsonResponse({"error": "Note not found"}, status=404)
-
-    elif request.method == "DELETE":
-
-        if note_id is None:
-            return JsonResponse({"error": "Note ID required"}, status=400)
-
-        try:
-            note = Note.objects.get(id=note_id)
-            note.delete()
-
-            return JsonResponse({"success": True})
-
-        except Note.DoesNotExist:
-            return JsonResponse({"error": "Note not found"}, status=404)
-
-    return JsonResponse({"error": "Invalid request"}, status=400)
-
-@csrf_exempt
-def settings_api(request):
-
-    if request.method == "GET":
-
-        profile = UserProfile.objects.first()
-
-        if profile:
-
-            return JsonResponse({
-                "name": profile.name,
-                "email": profile.email
-            })
-
-        return JsonResponse({
-            "name": "",
-            "email": ""
-        })
-
-    elif request.method == "POST":
-
-        data = json.loads(request.body)
-
-        profile = UserProfile.objects.first()
-
-        if profile:
-
-            profile.name = data["name"]
-            profile.email = data["email"]
-            profile.save()
-
-        else:
-
-            UserProfile.objects.create(
-                name=data["name"],
-                email=data["email"]
-            )
-
-        return JsonResponse({
-            "success": True
-        })
-
-    return JsonResponse({
-        "error": "Invalid Request"
-    })
+@login_required
+@require_http_methods(["DELETE"])
+def pdf_delete_api(request, record_id):
+    record = get_object_or_404(PDFSummaryRecord, id=record_id, user=request.user)
+    if record.file:
+        record.file.delete(save=False)
+    record.delete()
+    return JsonResponse({"success": True})

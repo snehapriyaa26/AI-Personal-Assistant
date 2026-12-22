@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Chat Assistant — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}AI Chat Assistant{% endblock %}
+
+{% block content %}
+<div
+  id="chatApp"
+  class="chat-layout"
+  data-send-url="{% url 'assistant:api_chat_send' %}"
+  data-new-url="{% url 'assistant:api_conversation_new' %}"
+  data-conv-base-url="{% url 'assistant:api_conversations' %}"
+  data-active-id="{% if active_conversation %}{{ active_conversation.id }}{% endif %}"
+  data-user-initials="{{ request.user.profile.initials }}"
+>
+  <!-- Conversation History Sidebar -->
+  <section class="glass-card chat-history-panel" aria-label="Chat history">
+    <button type="button" class="btn btn-gradient w-100" id="newChatBtn">
+      <i class="bi bi-plus-lg"></i>
+      <span>New Chat</span>
+    </button>
+
+    <div class="conversation-list" id="conversationList">
+      {% for conv in conversations %}
+      <div class="conversation-item {% if active_conversation and conv.id == active_conversation.id %}active{% endif %}" data-id="{{ conv.id }}">
+        <div class="min-w-0 flex-grow-1">
+          <div class="conversation-title">{{ conv.title }}</div>
+          <div class="conversation-meta">{{ conv.updated_at|date:"M d, Y · h:i A" }}</div>
+        </div>
+        <button type="button" class="conv-delete-btn" title="Delete conversation" aria-label="Delete {{ conv.title }}">
+          <i class="bi bi-trash3"></i>
+        </button>
+      </div>
+      {% empty %}
+      <div class="text-center text-subtle small py-4">No conversations yet.</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Main Chat Area -->
+  <section class="glass-card chat-main-panel">
+    <header class="chat-header">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="msg-avatar ai"><i class="bi bi-stars"></i></div>
+        <div class="min-w-0">
+          <h1 class="h6 fw-bold mb-0 text-truncate" id="activeChatTitle">
+            {% if active_conversation %}{{ active_conversation.title }}{% else %}New Conversation{% endif %}
+          </h1>
+          <div class="text-subtle small">Groq · GPT-OSS 120B</div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-glass btn-sm text-danger {% if not active_conversation %}d-none{% endif %}"
+          id="deleteActiveChatBtn"
+          title="Delete this conversation"
+        >
+          <i class="bi bi-trash3"></i>
+          <span class="d-none d-sm-inline">Delete</span>
+        </button>
+      </div>
+    </header>
+
+    {% if not groq_configured %}
+    <div class="alert alert-warning rounded-0 mb-0 small border-0 border-bottom">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i>
+      <code>GROQ_API_KEY</code> is not configured in <code>.env</code>. Add your key to enable live AI responses.
+    </div>
+    {% endif %}
+
+    <div class="alert alert-danger mx-3 mt-3 mb-0 small d-none" id="chatErrorBanner" role="alert"></div>
+
+    <div class="chat-messages" id="chatMessages" aria-live="polite">
+      {% if active_messages %}
+        {% for msg in active_messages %}
+        <div class="message-row {{ msg.role }}">
+          <div class="msg-avatar {% if msg.role == 'assistant' %}ai{% else %}user{% endif %}">
+            {% if msg.role == 'assistant' %}<i class="bi bi-stars"></i>{% else %}{{ request.user.profile.initials }}{% endif %}
+          </div>
+          <div class="d-flex flex-column">
+            <div class="message-bubble {% if msg.role == 'assistant' %}md-content{% endif %}" {% if msg.role == 'assistant' %}data-markdown{% else %}style="white-space: pre-wrap;"{% endif %}>{{ msg.content }}</div>
+            {% if msg.role == 'assistant' %}<span class="d-none" data-raw-text>{{ msg.content }}</span>{% endif %}
+            <div class="message-actions {% if msg.role == 'user' %}justify-content-end{% endif %}">
+              <span>{{ msg.created_at|date:"h:i A" }}</span>
+              {% if msg.role == 'assistant' %}
+              <button type="button" class="btn btn-sm p-0 border-0 text-subtle" data-copy-msg>
+                <i class="bi bi-clipboard"></i> Copy
+              </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div id="chatEmptyState" class="m-auto text-center py-4 px-3" style="max-width: 560px;">
+          <div class="stat-icon icon-indigo mx-auto mb-3" style="width:62px;height:62px;border-radius:20px;font-size:1.8rem;">
+            <i class="bi bi-stars"></i>
+          </div>
+          <h2 class="h4 fw-bold mb-2">How can I help you today?</h2>
+          <p class="text-muted-custom mb-4">Ask about programming, education, general knowledge, technology, or everyday tasks.</p>
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <button type="button" class="prompt-chip" data-prompt="Explain Python decorators with a simple example">Python decorators</button>
+            <button type="button" class="prompt-chip" data-prompt="Create a 7-day study plan for learning Django">Django study plan</button>
+            <button type="button" class="prompt-chip" data-prompt="Summarize how REST APIs work in 5 bullet points">How REST APIs work</button>
+            <button type="button" class="prompt-chip" data-prompt="Give me 5 productivity tips for focused deep work">Productivity tips</button>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="chat-input-area">
+      <form id="chatForm" class="chat-form">
+        <textarea
+          id="chatInput"
+          class="form-control glass-input chat-textarea"
+          rows="1"
+          placeholder="Message Nova AI... (Shift+Enter for new line)"
+          aria-label="Message Nova AI"
+          required
+        ></textarea>
+        <button type="submit" class="btn btn-gradient" id="chatSendBtn" style="height:48px;min-width:52px;" aria-label="Send message">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- Native Delete Confirmation Dialog -->
+<dialog id="deleteChatDialog" class="glass-dialog" closedby="any" aria-labelledby="deleteChatDialogTitle">
+  <div class="dialog-inner">
+    <h1 id="deleteChatDialogTitle" class="h5 fw-bold mb-2">Delete conversation?</h1>
+    <p class="text-muted-custom small mb-4">
+      Are you sure you want to permanently delete <strong id="deleteChatName">this conversation</strong>? This action cannot be undone.
+    </p>
+    <form method="dialog" class="d-flex justify-content-end gap-2">
+      <button value="cancel" class="btn btn-glass" autofocus>Cancel</button>
+      <button value="delete" class="btn btn-danger rounded-3 px-3">Delete</button>
+    </form>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

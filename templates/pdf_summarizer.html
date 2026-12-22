@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}PDF Summarizer — Nova AI Personal Assistant{% endblock %}
+{% block page_title %}PDF Summarizer{% endblock %}
+
+{% block content %}
+<div
+  id="pdfApp"
+  class="row g-4"
+  data-summarize-url="{% url 'assistant:api_pdf_summarize' %}"
+  data-delete-base-url="/api/pdf/"
+  data-notes-url="{% url 'notes:api_list' %}"
+>
+  <div class="col-lg-8">
+    <section class="glass-card p-4 mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <h1 class="h5 fw-bold mb-1">Upload &amp; Summarize PDF</h1>
+          <p class="text-muted-custom small mb-0">Extracts text locally with PyMuPDF and generates a structured AI summary using Groq.</p>
+        </div>
+        {% if not groq_configured %}
+        <span class="status-pill"><span class="status-dot warn"></span>API Key Missing</span>
+        {% endif %}
+      </div>
+
+      <div class="dropzone mb-3" id="pdfDropzone" role="button" tabindex="0" aria-label="Upload PDF file">
+        <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" class="d-none">
+        <div class="stat-icon icon-rose mx-auto mb-3" style="width:60px;height:60px;border-radius:18px;font-size:1.75rem;">
+          <i class="bi bi-file-earmark-arrow-up-fill"></i>
+        </div>
+        <h2 class="h6 fw-bold mb-1">Drag &amp; drop your PDF here</h2>
+        <p class="text-muted-custom small mb-0">or click to browse from your computer · Max 10 MB</p>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between gap-3 p-3 rounded-3 border mb-3 d-none" id="selectedFileInfo" style="border-color: var(--border) !important; background: var(--surface-hover);">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>
+          <div class="min-w-0">
+            <div class="fw-semibold small text-truncate" id="selectedFileName">document.pdf</div>
+            <div class="text-subtle" style="font-size:0.75rem;" id="selectedFileSize">0 KB</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-glass btn-sm" id="clearPdfBtn" aria-label="Remove selected file">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="alert alert-danger small d-none mb-3" id="pdfError" role="alert"></div>
+
+      <button type="button" class="btn btn-gradient w-100 py-2" id="summarizePdfBtn" disabled>
+        <i class="bi bi-stars"></i>
+        <span>Generate AI Summary</span>
+      </button>
+
+      <div class="text-center py-4 d-none" id="pdfLoading">
+        <div class="spinner-border text-primary mb-2" role="status"></div>
+        <div class="small text-muted-custom">Extracting text with PyMuPDF and summarizing with Groq AI...</div>
+      </div>
+    </section>
+
+    <!-- Summary Output -->
+    <section class="glass-card p-4 d-none" id="pdfResultCard">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 pb-3 mb-3 border-bottom" style="border-color: var(--border) !important;">
+        <div>
+          <h2 class="h5 fw-bold mb-1" id="pdfSummaryTitle">Summary</h2>
+          <div class="text-subtle small" id="pdfSummaryMeta"></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-glass btn-sm" id="copySummaryBtn">
+            <i class="bi bi-clipboard"></i> Copy
+          </button>
+          <button type="button" class="btn btn-gradient btn-sm" id="saveSummaryNoteBtn">
+            <i class="bi bi-journal-plus"></i> Save as Note
+          </button>
+        </div>
+      </div>
+
+      <div id="pdfSummaryContent" class="md-content" style="line-height: 1.72;"></div>
+    </section>
+  </div>
+
+  <!-- History Sidebar -->
+  <div class="col-lg-4">
+    <section class="glass-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Summaries</h2>
+      <div class="d-flex flex-column gap-2" id="pdfHistoryList">
+        {% for record in history %}
+        <div
+          class="d-flex align-items-center justify-content-between gap-2 p-3 rounded-3 border"
+          style="border-color: var(--border) !important;"
+          data-record-id="{{ record.id }}"
+          data-filename="{{ record.filename }}"
+          data-pages="{{ record.page_count }}"
+          data-chars="{{ record.char_count }}"
+          data-created="{{ record.created_at|date:'M d, Y · h:i A' }}"
+        >
+          <div class="min-w-0 pdf-history-open" style="cursor:pointer;">
+            <div class="fw-semibold small text-truncate">{{ record.filename }}</div>
+            <div class="text-subtle" style="font-size:0.75rem;">{{ record.page_count }} page{{ record.page_count|pluralize }} · {{ record.created_at|date:"M d, Y · h:i A" }}</div>
+            <span class="d-none pdf-history-raw">{{ record.summary }}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-glass text-danger py-1 px-2 pdf-history-del" title="Delete summary">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </div>
+        {% empty %}
+        <div class="text-center text-subtle small py-4 pdf-empty">
+          <i class="bi bi-file-earmark-pdf fs-2 d-block mb-2"></i>
+          Uploaded PDF summaries will appear here.
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/pdf_summarizer.js' %}"></script>
+{% endblock %}
